@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#3b5bdb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PixelNotes">
+<title>PixelNotes</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f0e8;
+  --bg2: #ede7d9;
+  --bg3: #e3dccf;
+  --surface: #ffffff;
+  --surface2: #f9f5ee;
+  --border: rgba(0,0,0,0.08);
+  --text: #1c1917;
+  --text2: #57534e;
+  --text3: #a8a29e;
+  --accent: #3b5bdb;
+  --accent2: #4c6ef5;
+  --accent-soft: rgba(59,91,219,0.12);
+  --danger: #e03131;
+  --success: #2f9e44;
+  --tag-bg: rgba(59,91,219,0.1);
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --header-h: 60px;
+  --sidebar-w: 280px;
+  --font-ui: 'Sora', sans-serif;
+  --font-note: 'Lora', serif;
+  --transition: 0.2s cubic-bezier(0.4,0,0.2,1);
+}
+[data-theme="dark"] {
+  --bg: #0f0f14;
+  --bg2: #16161f;
+  --bg3: #1e1e2a;
+  --surface: #1e1e2a;
+  --surface2: #252533;
+  --border: rgba(255,255,255,0.07);
+  --text: #f0ede8;
+  --text2: #a09d98;
+  --text3: #5c5955;
+  --accent: #748ffc;
+  --accent2: #91a7ff;
+  --accent-soft: rgba(116,143,252,0.15);
+  --danger: #ff6b6b;
+  --success: #69db7c;
+  --tag-bg: rgba(116,143,252,0.12);
+  --shadow: 0 2px 12px rgba(0,0,0,0.4);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.5);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--font-ui);
+  background: var(--bg);
+  color: var(--text);
+  transition: background var(--transition), color var(--transition);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+#app { display: flex; height: 100dvh; width: 100vw; overflow: hidden; position: relative; }
+#sidebar {
+  width: var(--sidebar-w); min-width: var(--sidebar-w);
+  height: 100%; background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  transition: transform var(--transition); z-index: 100; overflow: hidden;
+}
+#main { flex: 1; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+.sidebar-header {
+  padding: 16px 16px 12px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border); min-height: var(--header-h);
+}
+.logo { display: flex; align-items: center; gap: 8px; }
+.logo-icon { width: 32px; height: 32px; background: var(--accent); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.logo-text { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; color: var(--text); }
+.sidebar-actions { display: flex; gap: 4px; }
+.icon-btn { width: 34px; height: 34px; border: none; background: transparent; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 17px; color: var(--text2); transition: background var(--transition), color var(--transition); }
+.icon-btn:hover { background: var(--bg3); color: var(--text); }
+.icon-btn.active { background: var(--accent-soft); color: var(--accent); }
+.search-wrap { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.search-box { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; transition: border-color var(--transition), box-shadow var(--transition); }
+.search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.search-box input { flex: 1; border: none; background: transparent; outline: none; font-family: var(--font-ui); font-size: 13px; color: var(--text); }
+.search-box input::placeholder { color: var(--text3); }
+.search-icon { color: var(--text3); font-size: 14px; flex-shrink: 0; }
+.folders-section { padding: 10px 8px 4px; }
+.section-label { font-size: 10px; font-weight: 600; letter-spacing: 0.8px; color: var(--text3); text-transform: uppercase; padding: 0 8px 6px; }
+.folder-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; cursor: pointer; font-size: 13px; color: var(--text2); transition: background var(--transition), color var(--transition); user-select: none; position: relative; }
+.folder-item:hover { background: var(--bg3); color: var(--text); }
+.folder-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.folder-icon { font-size: 15px; flex-shrink: 0; }
+.folder-count { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--text3); background: var(--bg3); padding: 1px 6px; border-radius: 20px; min-width: 20px; text-align: center; }
+.folder-item.active .folder-count { background: var(--accent); color: #fff; }
+.tags-section { padding: 4px 8px 8px; }
+.tag-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--tag-bg); color: var(--accent); border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 500; cursor: pointer; margin: 2px; border: 1px solid transparent; transition: border-color var(--transition), background var(--transition); }
+.tag-chip:hover { border-color: var(--accent); }
+.tag-chip.active { background: var(--accent); color: #fff; }
+.tags-container { padding: 4px 4px; }
+#main-header { padding: 0 16px; height: var(--header-h); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); background: var(--bg); flex-shrink: 0; }
+.folder-title { font-size: 16px; font-weight: 600; letter-spacing: -0.2px; }
+.header-actions { display: flex; gap: 4px; align-items: center; }
+.new-note-btn { display: flex; align-items: center; gap: 6px; background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-family: var(--font-ui); font-size: 13px; font-weight: 500; cursor: pointer; transition: background var(--transition), transform var(--transition); box-shadow: 0 2px 8px rgba(59,91,219,0.3); }
+.new-note-btn:hover { background: var(--accent2); transform: translateY(-1px); }
+.new-note-btn:active { transform: translateY(0); }
+#content-area { flex: 1; display: flex; overflow: hidden; }
+#notes-list { width: 300px; min-width: 300px; border-right: 1px solid var(--border); overflow-y: auto; overflow-x: hidden; background: var(--bg); }
+#notes-list::-webkit-scrollbar { width: 4px; }
+#notes-list::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 4px; }
+.note-card { padding: 14px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background var(--transition); position: relative; user-select: none; }
+.note-card:hover { background: var(--surface2); }
+.note-card.active { background: var(--accent-soft); }
+.note-card.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); border-radius: 0 2px 2px 0; }
+.note-card-title { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.note-card-preview { font-size: 12px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 6px; line-height: 1.4; }
+.note-card-meta { display: flex; align-items: center; gap: 6px; }
+.note-card-date { font-size: 11px; color: var(--text3); }
+.note-card-tags { display: flex; gap: 3px; flex-wrap: wrap; }
+.note-card-tag { font-size: 10px; padding: 1px 5px; border-radius: 4px; background: var(--tag-bg); color: var(--accent); font-weight: 500; }
+.note-card-folder { font-size: 10px; color: var(--text3); margin-left: auto; }
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text3); gap: 8px; text-align: center; padding: 32px; }
+.empty-state .empty-icon { font-size: 40px; opacity: 0.5; }
+.empty-state p { font-size: 13px; line-height: 1.5; }
+#editor-pane { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--surface); }
+#editor-pane.empty { align-items: center; justify-content: center; }
+.no-note-message { color: var(--text3); font-size: 14px; text-align: center; }
+.no-note-message .big { font-size: 48px; display: block; margin-bottom: 12px; }
+#editor-toolbar { display: flex; align-items: center; gap: 2px; padding: 8px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; background: var(--surface); flex-shrink: 0; }
+.toolbar-group { display: flex; align-items: center; gap: 1px; }
+.toolbar-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+.tb-btn { width: 30px; height: 30px; border: none; background: transparent; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--text2); transition: background var(--transition), color var(--transition); font-family: var(--font-ui); flex-shrink: 0; }
+.tb-btn:hover { background: var(--bg2); color: var(--text); }
+.tb-btn.active { background: var(--accent-soft); color: var(--accent); }
+.tb-select { border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: var(--font-ui); font-size: 12px; padding: 4px 6px; border-radius: 6px; cursor: pointer; outline: none; }
+.note-title-wrap { padding: 16px 20px 8px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.note-title-input { width: 100%; border: none; outline: none; font-family: var(--font-ui); font-size: 22px; font-weight: 600; color: var(--text); background: transparent; letter-spacing: -0.4px; }
+.note-title-input::placeholder { color: var(--text3); }
+.note-meta-bar { display: flex; align-items: center; gap: 8px; padding: 6px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; flex-wrap: wrap; }
+.note-meta-bar .note-date { font-size: 11px; color: var(--text3); }
+.folder-select { border: 1px solid var(--border); background: var(--surface); color: var(--text2); font-family: var(--font-ui); font-size: 11px; padding: 3px 6px; border-radius: 6px; cursor: pointer; outline: none; }
+.tag-input-wrap { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; flex: 1; }
+.inline-tag { font-size: 11px; padding: 2px 6px; background: var(--tag-bg); color: var(--accent); border-radius: 5px; display: flex; align-items: center; gap: 3px; font-weight: 500; }
+.inline-tag button { border: none; background: transparent; cursor: pointer; color: var(--accent); font-size: 11px; padding: 0; line-height: 1; }
+.tag-add-input { border: none; outline: none; background: transparent; font-family: var(--font-ui); font-size: 11px; color: var(--text); width: 80px; min-width: 40px; }
+.tag-add-input::placeholder { color: var(--text3); }
+#editor-content-wrap { flex: 1; overflow-y: auto; padding: 16px 20px 60px; }
+#editor-content-wrap::-webkit-scrollbar { width: 4px; }
+#editor-content-wrap::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 4px; }
+#editor-body { min-height: 100%; outline: none; font-family: var(--font-note); font-size: 16px; line-height: 1.75; color: var(--text); word-break: break-word; }
+#editor-body:empty::before { content: attr(data-placeholder); color: var(--text3); font-style: italic; pointer-events: none; }
+#editor-body h1 { font-size: 1.8em; font-weight: 600; margin: 0.8em 0 0.4em; letter-spacing: -0.3px; font-family: var(--font-ui); }
+#editor-body h2 { font-size: 1.4em; font-weight: 600; margin: 0.8em 0 0.3em; font-family: var(--font-ui); }
+#editor-body h3 { font-size: 1.15em; font-weight: 600; margin: 0.6em 0 0.2em; font-family: var(--font-ui); }
+#editor-body p { margin-bottom: 0.6em; }
+#editor-body ul, #editor-body ol { padding-left: 1.5em; margin-bottom: 0.6em; }
+#editor-body li { margin-bottom: 0.2em; }
+#editor-body blockquote { border-left: 3px solid var(--accent); margin: 0.8em 0; padding: 6px 16px; color: var(--text2); font-style: italic; background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+#editor-body a { color: var(--accent); text-decoration: none; }
+#editor-body a:hover { text-decoration: underline; }
+#editor-body input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; margin-right: 6px; }
+#editor-body .checklist-item { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 6px; }
+#editor-body .checklist-item.done { color: var(--text3); text-decoration: line-through; }
+#editor-body hr { border: none; border-top: 1px solid var(--border); margin: 1.5em 0; }
+#editor-body code { font-family: 'SF Mono', 'Fira Code', monospace; background: var(--bg2); padding: 1px 5px; border-radius: 4px; font-size: 0.88em; }
+#editor-body pre { background: var(--bg2); padding: 12px 16px; border-radius: 8px; margin-bottom: 0.6em; overflow-x: auto; }
+#editor-body pre code { background: transparent; padding: 0; }
+#editor-statusbar { display: flex; align-items: center; gap: 10px; padding: 4px 16px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text3); background: var(--surface); flex-shrink: 0; }
+.status-saved { color: var(--success); }
+.status-saving { color: var(--text3); }
+#voice-btn { margin-left: auto; display: flex; align-items: center; gap: 5px; border: none; background: transparent; color: var(--text3); cursor: pointer; font-family: var(--font-ui); font-size: 11px; padding: 3px 8px; border-radius: 6px; transition: background var(--transition), color var(--transition); }
+#voice-btn:hover { background: var(--bg2); color: var(--text); }
+#voice-btn.recording { color: var(--danger); animation: pulse 1.2s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+.modal-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(4px); animation: fadeIn 0.15s ease; }
+.modal-overlay.hidden { display: none; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal { background: var(--surface); border-radius: var(--radius); padding: 24px; width: 100%; max-width: 380px; box-shadow: var(--shadow-lg); animation: slideUp 0.2s ease; }
+@keyframes slideUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.modal-title { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
+.modal-input { width: 100%; border: 1px solid var(--border); background: var(--bg2); color: var(--text); font-family: var(--font-ui); font-size: 14px; padding: 9px 12px; border-radius: 10px; outline: none; transition: border-color var(--transition); margin-bottom: 12px; }
+.modal-input:focus { border-color: var(--accent); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.btn-secondary { border: 1px solid var(--border); background: transparent; color: var(--text2); font-family: var(--font-ui); font-size: 13px; padding: 8px 16px; border-radius: 9px; cursor: pointer; transition: background var(--transition); }
+.btn-secondary:hover { background: var(--bg2); }
+.btn-primary { border: none; background: var(--accent); color: #fff; font-family: var(--font-ui); font-size: 13px; font-weight: 500; padding: 8px 16px; border-radius: 9px; cursor: pointer; transition: background var(--transition); }
+.btn-primary:hover { background: var(--accent2); }
+.btn-danger { border: none; background: var(--danger); color: #fff; font-family: var(--font-ui); font-size: 13px; font-weight: 500; padding: 8px 16px; border-radius: 9px; cursor: pointer; }
+#toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px); background: var(--text); color: var(--bg); padding: 10px 20px; border-radius: 24px; font-size: 13px; font-weight: 500; z-index: 9999; pointer-events: none; transition: transform 0.3s cubic-bezier(0.4,0,0.2,1), opacity 0.3s; opacity: 0; white-space: nowrap; }
+#toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+#mobile-nav-btn { display: none; width: 36px; height: 36px; border: none; background: transparent; border-radius: 8px; cursor: pointer; font-size: 18px; color: var(--text2); align-items: center; justify-content: center; }
+#sidebar-overlay { display: none; position: fixed; inset: 0; z-index: 99; background: rgba(0,0,0,0.4); }
+@media (max-width: 900px) {
+  #sidebar { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%); z-index: 200; }
+  #sidebar.open { transform: translateX(0); }
+  #sidebar-overlay.visible { display: block; }
+  #mobile-nav-btn { display: flex; }
+  #notes-list { width: 100%; min-width: 0; border-right: none; }
+  #editor-pane { position: fixed; inset: 0; z-index: 50; transform: translateX(100%); transition: transform var(--transition); background: var(--surface); }
+  #editor-pane.open { transform: translateX(0); }
+  #content-area { display: block; }
+  .back-btn { display: flex !important; }
+}
+.back-btn { display: none; align-items: center; gap: 6px; border: none; background: transparent; color: var(--accent); font-family: var(--font-ui); font-size: 14px; cursor: pointer; padding: 4px 0; font-weight: 500; }
+.context-menu { position: fixed; z-index: 500; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; box-shadow: var(--shadow-lg); padding: 5px; min-width: 160px; animation: fadeIn 0.1s ease; }
+.context-menu.hidden { display: none; }
+.ctx-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 7px; font-size: 13px; cursor: pointer; color: var(--text); transition: background var(--transition); }
+.ctx-item:hover { background: var(--bg2); }
+.ctx-item.danger { color: var(--danger); }
+.ctx-item .ctx-icon { font-size: 15px; width: 18px; text-align: center; }
+#undo-bar { position: fixed; bottom: 24px; right: 24px; z-index: 900; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--text2); box-shadow: var(--shadow-lg); transform: translateY(60px); opacity: 0; transition: transform 0.3s cubic-bezier(0.4,0,0.2,1), opacity 0.3s; pointer-events: none; }
+#undo-bar.show { transform: translateY(0); opacity: 1; pointer-events: all; }
+#undo-bar button { border: none; background: transparent; color: var(--accent); font-family: var(--font-ui); font-size: 13px; font-weight: 600; cursor: pointer; padding: 0; }
+#sidebar::-webkit-scrollbar { width: 4px; }
+#sidebar::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 4px; }
+.sidebar-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; }
+mark { background: rgba(255,210,60,0.4); border-radius: 2px; padding: 0 1px; }
+[data-theme="dark"] mark { background: rgba(255,200,0,0.25); }
+
+/* Install banner */
+#install-banner { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: var(--accent); color: #fff; padding: 14px 20px; z-index: 800; align-items: center; gap: 12px; font-size: 13px; font-weight: 500; box-shadow: 0 -4px 20px rgba(0,0,0,0.2); }
+#install-banner.visible { display: flex; }
+#install-banner button { border: none; background: rgba(255,255,255,0.2); color: #fff; font-family: var(--font-ui); font-size: 13px; font-weight: 600; padding: 7px 16px; border-radius: 8px; cursor: pointer; }
+#install-banner .dismiss { background: transparent; font-size: 18px; padding: 4px 8px; margin-left: auto; }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon">📝</div>
+        <span class="logo-text">PixelNotes</span>
+      </div>
+      <div class="sidebar-actions">
+        <button class="icon-btn" id="theme-toggle" title="Toggle theme">🌙</button>
+        <button class="icon-btn" id="add-folder-btn" title="New folder">📁</button>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Search notes…" autocomplete="off" spellcheck="false">
+        <button class="icon-btn" id="clear-search" style="display:none;width:20px;height:20px;font-size:12px;">✕</button>
+      </div>
+    </div>
+    <div class="sidebar-scroll">
+      <div class="folders-section">
+        <div class="section-label">Folders</div>
+        <div id="folders-list"></div>
+      </div>
+      <div class="tags-section">
+        <div class="section-label">Tags</div>
+        <div class="tags-container" id="all-tags"></div>
+      </div>
+    </div>
+  </aside>
+  <div id="sidebar-overlay"></div>
+  <main id="main">
+    <div id="main-header">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button id="mobile-nav-btn">☰</button>
+        <span class="folder-title" id="current-folder-title">All Notes</span>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="sort-btn" title="Sort">⇅</button>
+        <button class="new-note-btn" id="new-note-btn">＋ New Note</button>
+      </div>
+    </div>
+    <div id="content-area">
+      <div id="notes-list">
+        <div class="empty-state" id="empty-state" style="display:none;">
+          <div class="empty-icon">📄</div>
+          <p>No notes yet.<br>Tap <strong>+ New Note</strong> to get started.</p>
+        </div>
+      </div>
+      <div id="editor-pane" class="empty">
+        <div class="no-note-message" id="no-note-msg">
+          <span class="big">✏️</span>
+          Select a note or create a new one
+        </div>
+        <div id="editor-inner" style="display:none;flex-direction:column;height:100%;width:100%;">
+          <div style="display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);gap:8px;flex-shrink:0;">
+            <button class="back-btn" id="back-btn">‹ Back</button>
+            <div style="flex:1;"></div>
+            <button class="icon-btn" id="delete-note-btn" title="Delete note" style="color:var(--danger)">🗑</button>
+          </div>
+          <div id="editor-toolbar">
+            <div class="toolbar-group">
+              <select class="tb-select" id="format-block">
+                <option value="p">Body</option>
+                <option value="h1">Heading 1</option>
+                <option value="h2">Heading 2</option>
+                <option value="h3">Heading 3</option>
+                <option value="blockquote">Quote</option>
+              </select>
+            </div>
+            <div class="toolbar-sep"></div>
+            <div class="toolbar-group">
+              <button class="tb-btn" data-cmd="bold" title="Bold"><b>B</b></button>
+              <button class="tb-btn" data-cmd="italic" title="Italic"><i>I</i></button>
+              <button class="tb-btn" data-cmd="underline" title="Underline"><u>U</u></button>
+              <button class="tb-btn" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+            </div>
+            <div class="toolbar-sep"></div>
+            <div class="toolbar-group">
+              <button class="tb-btn" data-cmd="insertUnorderedList" title="Bullet list">• ≡</button>
+              <button class="tb-btn" data-cmd="insertOrderedList" title="Numbered list">1≡</button>
+              <button class="tb-btn" id="checklist-btn" title="Checklist">☑</button>
+            </div>
+            <div class="toolbar-sep"></div>
+            <div class="toolbar-group">
+              <button class="tb-btn" data-cmd="undo" title="Undo">↩</button>
+              <button class="tb-btn" data-cmd="redo" title="Redo">↪</button>
+            </div>
+            <div class="toolbar-sep"></div>
+            <div class="toolbar-group">
+              <button class="tb-btn" id="hr-btn" title="Divider">━</button>
+              <button class="tb-btn" data-cmd="removeFormat" title="Clear formatting">Ⓣ</button>
+            </div>
+          </div>
+          <div class="note-title-wrap">
+            <input type="text" id="note-title" class="note-title-input" placeholder="Note title…" autocomplete="off">
+          </div>
+          <div class="note-meta-bar">
+            <span class="note-date" id="note-date"></span>
+            <select class="folder-select" id="note-folder-select"></select>
+            <div class="tag-input-wrap" id="tag-input-wrap">
+              <input type="text" class="tag-add-input" id="tag-add-input" placeholder="＋ tag…" maxlength="20">
+            </div>
+          </div>
+          <div id="editor-content-wrap">
+            <div id="editor-body" contenteditable="true" data-placeholder="Start writing…"></div>
+          </div>
+          <div id="editor-statusbar">
+            <span id="save-status" class="status-saved">✓ Saved</span>
+            <span id="word-count">0 words</span>
+            <button id="voice-btn" title="Voice to text">🎙 Voice</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Install Banner -->
+<div id="install-banner">
+  <span>📲 Install PixelNotes as an app</span>
+  <button id="install-btn">Install</button>
+  <button class="dismiss" id="dismiss-install">✕</button>
+</div>
+
+<!-- Modals -->
+<div class="modal-overlay hidden" id="folder-modal">
+  <div class="modal">
+    <div class="modal-title">New Folder</div>
+    <input type="text" class="modal-input" id="folder-name-input" placeholder="Folder name…" maxlength="30">
+    <div class="modal-actions">
+      <button class="btn-secondary" id="folder-cancel">Cancel</button>
+      <button class="btn-primary" id="folder-save">Create</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay hidden" id="delete-modal">
+  <div class="modal">
+    <div class="modal-title">Delete Note</div>
+    <p style="font-size:14px;color:var(--text2);margin-bottom:16px;">Delete <strong id="delete-note-name"></strong>? This cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="delete-cancel">Cancel</button>
+      <button class="btn-danger" id="delete-confirm">Delete</button>
+    </div>
+  </div>
+</div>
+<div class="context-menu hidden" id="context-menu">
+  <div class="ctx-item" id="ctx-rename"><span class="ctx-icon">✏️</span> Rename</div>
+  <div class="ctx-item" id="ctx-move"><span class="ctx-icon">📁</span> Move to folder</div>
+  <div class="ctx-item danger" id="ctx-delete"><span class="ctx-icon">🗑</span> Delete</div>
+</div>
+<div id="toast"></div>
+<div id="undo-bar">
+  <span id="undo-msg">Note deleted</span>
+  <button id="undo-btn">Undo</button>
+</div>
+
+<script>
+const DB_KEY = 'pixelnotes_v1';
+let state = { notes: [], folders: ['Personal','Work','Ideas'], activeFolder: '__all__', activeNoteId: null, search: '', activeTag: null, sort: 'modified', theme: 'auto', undoStack: [] };
+
+function save() { try { localStorage.setItem(DB_KEY, JSON.stringify({ notes: state.notes, folders: state.folders, theme: state.theme })); } catch(e) {} }
+function load() { try { const d = JSON.parse(localStorage.getItem(DB_KEY)||'null'); if(d){ state.notes=d.notes||[]; state.folders=d.folders||['Personal','Work','Ideas']; state.theme=d.theme||'auto'; } } catch(e){} }
+
+const themeBtn = document.getElementById('theme-toggle');
+function applyTheme() { const dark=state.theme==='dark'||(state.theme==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.setAttribute('data-theme',dark?'dark':'light'); themeBtn.textContent=dark?'☀️':'🌙'; }
+themeBtn.addEventListener('click',()=>{ const dark=document.documentElement.getAttribute('data-theme')==='dark'; state.theme=dark?'light':'dark'; applyTheme(); save(); });
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{ if(state.theme==='auto') applyTheme(); });
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2); }
+function fmtDate(ts){ const d=new Date(ts),now=new Date(); if(d.toDateString()===now.toDateString()) return 'Today '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); const y=new Date(now); y.setDate(now.getDate()-1); if(d.toDateString()===y.toDateString()) return 'Yesterday'; return d.toLocaleDateString([],{month:'short',day:'numeric'}); }
+function plainText(html){ const d=document.createElement('div'); d.innerHTML=html; return d.textContent; }
+function wordCount(html){ const t=plainText(html).trim(); return t?t.split(/\s+/).length:0; }
+function highlight(text,q){ if(!q) return escHtml(text); return escHtml(text).replace(new RegExp(escRe(q),'gi'),m=>`<mark>${m}</mark>`); }
+function escHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+
+function newNote(){ const note={id:uid(),title:'',body:'',folder:state.activeFolder==='__all__'?(state.folders[0]||'Personal'):state.activeFolder,tags:[],created:Date.now(),modified:Date.now()}; state.notes.unshift(note); save(); render(); openNote(note.id); }
+function deleteNote(id){ const idx=state.notes.findIndex(n=>n.id===id); if(idx===-1)return; const removed=state.notes.splice(idx,1)[0]; state.undoStack.push({type:'delete',note:removed,idx}); if(state.activeNoteId===id) state.activeNoteId=null; save(); render(); showUndoBar('Note deleted'); }
+function undoDelete(){ const action=state.undoStack.pop(); if(!action)return; if(action.type==='delete'){ state.notes.splice(action.idx,0,action.note); save(); render(); openNote(action.note.id); } hideUndoBar(); }
+
+function countInFolder(f){ return state.notes.filter(n=>n.folder===f).length; }
+function renderFolders(){ const el=document.getElementById('folders-list'); const items=[{id:'__all__',icon:'📋',label:'All Notes',count:state.notes.length},...state.folders.map(f=>({id:f,icon:'📁',label:f,count:countInFolder(f)}))]; el.innerHTML=items.map(f=>`<div class="folder-item${state.activeFolder===f.id?' active':''}" data-folder="${f.id}"><span class="folder-icon">${f.icon}</span><span>${f.label}</span><span class="folder-count">${f.count}</span></div>`).join(''); el.querySelectorAll('.folder-item').forEach(el=>{ el.addEventListener('click',()=>{ state.activeFolder=el.dataset.folder; state.activeTag=null; closeSidebar(); render(); }); }); document.getElementById('current-folder-title').textContent=state.activeFolder==='__all__'?'All Notes':state.activeFolder; }
+function renderAllTags(){ const tags={}; state.notes.forEach(n=>(n.tags||[]).forEach(t=>{tags[t]=(tags[t]||0)+1;})); const el=document.getElementById('all-tags'); el.innerHTML=Object.entries(tags).map(([t,c])=>`<span class="tag-chip${state.activeTag===t?' active':''}" data-tag="${t}">#${t} <small>${c}</small></span>`).join(''); el.querySelectorAll('.tag-chip').forEach(chip=>{ chip.addEventListener('click',()=>{ state.activeTag=state.activeTag===chip.dataset.tag?null:chip.dataset.tag; state.activeFolder='__all__'; closeSidebar(); render(); }); }); }
+
+function filteredNotes(){ let notes=state.notes.slice(); if(state.activeFolder!=='__all__') notes=notes.filter(n=>n.folder===state.activeFolder); if(state.activeTag) notes=notes.filter(n=>(n.tags||[]).includes(state.activeTag)); if(state.search){ const q=state.search.toLowerCase(); notes=notes.filter(n=>n.title.toLowerCase().includes(q)||plainText(n.body).toLowerCase().includes(q)); } if(state.sort==='alpha') notes.sort((a,b)=>a.title.localeCompare(b.title)); else if(state.sort==='created') notes.sort((a,b)=>b.created-a.created); else notes.sort((a,b)=>b.modified-a.modified); return notes; }
+
+function renderNotesList(){ const list=document.getElementById('notes-list'); const empty=document.getElementById('empty-state'); const notes=filteredNotes(); const q=state.search; list.querySelectorAll('.note-card').forEach(el=>el.remove()); if(!notes.length){empty.style.display='flex';return;} empty.style.display='none'; notes.forEach(note=>{ const card=document.createElement('div'); card.className='note-card'+(state.activeNoteId===note.id?' active':''); card.dataset.id=note.id; const preview=plainText(note.body).slice(0,80); const tagsHtml=(note.tags||[]).slice(0,3).map(t=>`<span class="note-card-tag">#${t}</span>`).join(''); card.innerHTML=`<div class="note-card-title">${highlight(note.title||'Untitled',q)}</div><div class="note-card-preview">${highlight(preview||'—',q)}</div><div class="note-card-meta"><span class="note-card-date">${fmtDate(note.modified)}</span><div class="note-card-tags">${tagsHtml}</div>${note.folder!==state.activeFolder&&state.activeFolder==='__all__'?`<span class="note-card-folder">${note.folder}</span>`:''}</div>`; card.addEventListener('click',()=>openNote(note.id)); card.addEventListener('contextmenu',e=>{e.preventDefault();showContextMenu(e,note.id);}); list.appendChild(card); }); }
+
+let saveTimeout=null;
+function openNote(id){ const note=state.notes.find(n=>n.id===id); if(!note)return; state.activeNoteId=id; const pane=document.getElementById('editor-pane'); pane.classList.remove('empty'); document.getElementById('no-note-msg').style.display='none'; const inner=document.getElementById('editor-inner'); inner.style.display='flex'; document.getElementById('note-title').value=note.title; document.getElementById('editor-body').innerHTML=note.body; document.getElementById('note-date').textContent='Modified '+fmtDate(note.modified); updateWordCount(); renderNoteFolderSelect(note); renderNoteTags(note); pane.classList.add('open'); renderNotesList(); }
+function renderNoteFolderSelect(note){ const sel=document.getElementById('note-folder-select'); sel.innerHTML=state.folders.map(f=>`<option value="${f}"${f===note.folder?' selected':''}>${f}</option>`).join(''); }
+function renderNoteTags(note){ const wrap=document.getElementById('tag-input-wrap'); wrap.querySelectorAll('.inline-tag').forEach(el=>el.remove()); (note.tags||[]).forEach(tag=>{ const chip=document.createElement('span'); chip.className='inline-tag'; chip.innerHTML=`#${tag} <button data-tag="${tag}">✕</button>`; chip.querySelector('button').addEventListener('click',()=>removeTag(note.id,tag)); wrap.insertBefore(chip,document.getElementById('tag-add-input')); }); }
+function removeTag(noteId,tag){ const note=state.notes.find(n=>n.id===noteId); if(!note)return; note.tags=(note.tags||[]).filter(t=>t!==tag); note.modified=Date.now(); save(); renderNoteTags(note); renderAllTags(); renderNotesList(); }
+function updateWordCount(){ document.getElementById('word-count').textContent=wordCount(document.getElementById('editor-body').innerHTML)+' words'; }
+function scheduleSave(){ const status=document.getElementById('save-status'); status.textContent='● Saving…'; status.className='status-saving'; clearTimeout(saveTimeout); saveTimeout=setTimeout(()=>{ commitEditorToNote(); status.textContent='✓ Saved'; status.className='status-saved'; },600); }
+function commitEditorToNote(){ const note=state.notes.find(n=>n.id===state.activeNoteId); if(!note)return; note.title=document.getElementById('note-title').value.trim(); note.body=document.getElementById('editor-body').innerHTML; note.modified=Date.now(); save(); renderNotesList(); renderFolders(); }
+
+document.getElementById('note-title').addEventListener('input',scheduleSave);
+document.getElementById('editor-body').addEventListener('input',()=>{updateWordCount();scheduleSave();});
+document.getElementById('note-folder-select').addEventListener('change',e=>{ const note=state.notes.find(n=>n.id===state.activeNoteId); if(!note)return; note.folder=e.target.value; note.modified=Date.now(); save(); render(); });
+
+const tagInput=document.getElementById('tag-add-input');
+tagInput.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===','){ e.preventDefault(); const val=tagInput.value.trim().replace(/^#/,'').toLowerCase().replace(/\s+/g,'-'); if(!val)return; const note=state.notes.find(n=>n.id===state.activeNoteId); if(!note)return; if(!(note.tags||[]).includes(val)){ note.tags=[...(note.tags||[]),val]; note.modified=Date.now(); save(); renderNoteTags(note); renderAllTags(); renderNotesList(); } tagInput.value=''; } if(e.key==='Backspace'&&!tagInput.value){ const note=state.notes.find(n=>n.id===state.activeNoteId); if(note&&note.tags&&note.tags.length){ note.tags.pop(); note.modified=Date.now(); save(); renderNoteTags(note); renderAllTags(); } } });
+
+document.querySelectorAll('.tb-btn[data-cmd]').forEach(btn=>{ btn.addEventListener('mousedown',e=>{ e.preventDefault(); document.execCommand(btn.dataset.cmd,false,null); updateToolbarState(); }); });
+document.getElementById('format-block').addEventListener('change',e=>{ document.execCommand('formatBlock',false,e.target.value); updateToolbarState(); });
+document.getElementById('checklist-btn').addEventListener('mousedown',e=>{ e.preventDefault(); insertChecklist(); });
+document.getElementById('hr-btn').addEventListener('mousedown',e=>{ e.preventDefault(); document.execCommand('insertHorizontalRule',false,null); });
+function insertChecklist(){ const item=document.createElement('div'); item.className='checklist-item'; const cb=document.createElement('input'); cb.type='checkbox'; const span=document.createElement('span'); span.contentEditable='true'; span.textContent=''; item.appendChild(cb); item.appendChild(span); const sel=window.getSelection(); if(sel.rangeCount){ const range=sel.getRangeAt(0); range.collapse(false); range.insertNode(item); range.setStart(span,0); range.collapse(true); sel.removeAllRanges(); sel.addRange(range); } else { document.getElementById('editor-body').appendChild(item); } cb.addEventListener('change',()=>{ item.classList.toggle('done',cb.checked); scheduleSave(); }); scheduleSave(); }
+function updateToolbarState(){ ['bold','italic','underline','strikeThrough','insertUnorderedList','insertOrderedList'].forEach(cmd=>{ const btn=document.querySelector(`.tb-btn[data-cmd="${cmd}"]`); if(btn) btn.classList.toggle('active',document.queryCommandState(cmd)); }); }
+document.getElementById('editor-body').addEventListener('keyup',updateToolbarState);
+document.getElementById('editor-body').addEventListener('mouseup',updateToolbarState);
+
+const searchInput=document.getElementById('search-input');
+const clearSearch=document.getElementById('clear-search');
+searchInput.addEventListener('input',()=>{ state.search=searchInput.value.trim(); clearSearch.style.display=state.search?'flex':'none'; renderNotesList(); });
+clearSearch.addEventListener('click',()=>{ searchInput.value=''; state.search=''; clearSearch.style.display='none'; renderNotesList(); });
+
+document.getElementById('sort-btn').addEventListener('click',()=>{ const sorts=['modified','created','alpha']; const i=sorts.indexOf(state.sort); state.sort=sorts[(i+1)%sorts.length]; showToast('Sort: '+['Last Modified','Date Created','A–Z'][sorts.indexOf(state.sort)]); renderNotesList(); });
+document.getElementById('new-note-btn').addEventListener('click',newNote);
+
+document.getElementById('delete-note-btn').addEventListener('click',()=>{ const note=state.notes.find(n=>n.id===state.activeNoteId); if(!note)return; document.getElementById('delete-note-name').textContent=note.title||'Untitled'; document.getElementById('delete-modal').classList.remove('hidden'); });
+document.getElementById('delete-cancel').addEventListener('click',()=>document.getElementById('delete-modal').classList.add('hidden'));
+document.getElementById('delete-confirm').addEventListener('click',()=>{ document.getElementById('delete-modal').classList.add('hidden'); const id=state.activeNoteId; closeEditor(); deleteNote(id); });
+function closeEditor(){ state.activeNoteId=null; document.getElementById('editor-pane').classList.add('empty'); document.getElementById('editor-pane').classList.remove('open'); document.getElementById('no-note-msg').style.display=''; document.getElementById('editor-inner').style.display='none'; }
+
+document.getElementById('add-folder-btn').addEventListener('click',()=>{ document.getElementById('folder-name-input').value=''; document.getElementById('folder-modal').classList.remove('hidden'); setTimeout(()=>document.getElementById('folder-name-input').focus(),50); });
+document.getElementById('folder-cancel').addEventListener('click',()=>document.getElementById('folder-modal').classList.add('hidden'));
+document.getElementById('folder-save').addEventListener('click',()=>{ const name=document.getElementById('folder-name-input').value.trim(); if(!name)return; if(!state.folders.includes(name)){state.folders.push(name);save();renderFolders();} document.getElementById('folder-modal').classList.add('hidden'); showToast('Folder created: '+name); });
+document.getElementById('folder-name-input').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('folder-save').click();});
+
+let ctxNoteId=null;
+function showContextMenu(e,noteId){ ctxNoteId=noteId; const menu=document.getElementById('context-menu'); menu.classList.remove('hidden'); const x=Math.min(e.clientX,window.innerWidth-170); const y=Math.min(e.clientY,window.innerHeight-120); menu.style.left=x+'px'; menu.style.top=y+'px'; }
+document.addEventListener('click',()=>document.getElementById('context-menu').classList.add('hidden'));
+document.getElementById('ctx-delete').addEventListener('click',()=>{ if(ctxNoteId){if(state.activeNoteId===ctxNoteId)closeEditor();deleteNote(ctxNoteId);} });
+document.getElementById('ctx-rename').addEventListener('click',()=>{ if(!ctxNoteId)return; openNote(ctxNoteId); setTimeout(()=>{const t=document.getElementById('note-title');t.focus();t.select();},100); });
+document.getElementById('ctx-move').addEventListener('click',()=>{ if(!ctxNoteId)return; const note=state.notes.find(n=>n.id===ctxNoteId); if(!note)return; const target=prompt('Move to folder:\n'+state.folders.join(', ')); if(target&&state.folders.includes(target)){note.folder=target;note.modified=Date.now();save();render();showToast('Moved to '+target);} });
+
+let recognition=null;
+const voiceBtn=document.getElementById('voice-btn');
+if('webkitSpeechRecognition'in window||'SpeechRecognition'in window){ const SR=window.SpeechRecognition||window.webkitSpeechRecognition; recognition=new SR(); recognition.continuous=true; recognition.interimResults=true; recognition.lang='en-US'; let finalTranscript=''; recognition.onresult=e=>{ for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal){finalTranscript+=e.results[i][0].transcript+' ';}} if(finalTranscript){document.execCommand('insertText',false,finalTranscript);finalTranscript='';scheduleSave();} }; recognition.onend=()=>{voiceBtn.classList.remove('recording');voiceBtn.textContent='🎙 Voice';isRecording=false;}; let isRecording=false; voiceBtn.addEventListener('click',()=>{ if(!state.activeNoteId){showToast('Open a note first');return;} isRecording=!isRecording; if(isRecording){recognition.start();voiceBtn.classList.add('recording');voiceBtn.textContent='⏹ Stop';}else{recognition.stop();} }); } else { voiceBtn.addEventListener('click',()=>showToast('Voice not supported in this browser')); }
+
+document.getElementById('mobile-nav-btn').addEventListener('click',openSidebar);
+document.getElementById('sidebar-overlay').addEventListener('click',closeSidebar);
+document.getElementById('back-btn').addEventListener('click',()=>{ commitEditorToNote(); closeEditor(); });
+function openSidebar(){ document.getElementById('sidebar').classList.add('open'); document.getElementById('sidebar-overlay').classList.add('visible'); }
+function closeSidebar(){ document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebar-overlay').classList.remove('visible'); }
+
+let toastTimeout;
+function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimeout); toastTimeout=setTimeout(()=>t.classList.remove('show'),2200); }
+let undoBarTimeout;
+function showUndoBar(msg){ const bar=document.getElementById('undo-bar'); document.getElementById('undo-msg').textContent=msg; bar.classList.add('show'); clearTimeout(undoBarTimeout); undoBarTimeout=setTimeout(hideUndoBar,5000); }
+function hideUndoBar(){ document.getElementById('undo-bar').classList.remove('show'); }
+document.getElementById('undo-btn').addEventListener('click',undoDelete);
+
+// PWA Install Banner
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredPrompt=e; document.getElementById('install-banner').classList.add('visible'); });
+document.getElementById('install-btn').addEventListener('click',async()=>{ if(!deferredPrompt)return; deferredPrompt.prompt(); const{outcome}=await deferredPrompt.userChoice; deferredPrompt=null; document.getElementById('install-banner').classList.remove('visible'); if(outcome==='accepted') showToast('PixelNotes installed! 🎉'); });
+document.getElementById('dismiss-install').addEventListener('click',()=>document.getElementById('install-banner').classList.remove('visible'));
+window.addEventListener('appinstalled',()=>{ document.getElementById('install-banner').classList.remove('visible'); showToast('PixelNotes installed! 🎉'); });
+
+function render(){ renderFolders(); renderAllTags(); renderNotesList(); const note=state.notes.find(n=>n.id===state.activeNoteId); if(note) renderNoteFolderSelect(note); }
+
+// Service Worker
+if('serviceWorker'in navigator){ navigator.serviceWorker.register('/sw.js').then(()=>console.log('SW registered')).catch(e=>console.log('SW error',e)); }
+
+load(); applyTheme();
+if(state.notes.length===0){ const welcome={id:uid(),title:'Welcome to PixelNotes 👋',body:`<h2>Your private, offline-first notes app.</h2><p>Everything stays on <strong>your device</strong> — no tracking, no ads, no cloud unless you choose it.</p><ul><li>Use the toolbar to format text</li><li>Press <strong>☑</strong> to add a checklist</li><li>Tap <strong>🎙 Voice</strong> to dictate</li><li>Long-press a note for more options</li><li>Use #tags in the meta bar to organize</li></ul><p>Happy writing! ✨</p>`,folder:'Personal',tags:['welcome','getting-started'],created:Date.now(),modified:Date.now()}; const todo={id:uid(),title:'My First Checklist',body:`<div class="checklist-item"><input type="checkbox"> <span>Try rich text formatting</span></div><div class="checklist-item"><input type="checkbox"> <span>Add a tag to this note</span></div><div class="checklist-item"><input type="checkbox"> <span>Create a new folder</span></div><div class="checklist-item"><input type="checkbox"> <span>Use voice to text</span></div>`,folder:'Personal',tags:['todo'],created:Date.now()-1000,modified:Date.now()-1000}; state.notes.push(welcome,todo); save(); }
+render();
+</script>
+</body>
+</html>
